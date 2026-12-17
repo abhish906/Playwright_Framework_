@@ -13,7 +13,7 @@ const { test, expect } = require('../../fixtures/pageFixtures');
 const { RandomDataUtil } = require('../../utils/dataGenerator');
 const { Helper } = require('../../utils/helper');
 
-test('End-to-end shopping flow @master @sanity @regression @web @end-to-end', async ({
+test('End-to-end shopping flow @master @sanity @regression @web @e2e', async ({
     pageErrors,
     homePage,
     registerPage,
@@ -32,7 +32,7 @@ test('End-to-end shopping flow @master @sanity @regression @web @end-to-end', as
         telephone: RandomDataUtil.getPhoneNumber(),
         password: RandomDataUtil.getPassword(12),
     };
-    const { productName, productQuantity } = Helper.getProductDetails();
+    const { productName, productQuantity, totalPrice } = Helper.getProductDetails();
 
     await test.step('1) Register a new customer', async () => {
         await homePage.clickRegister();
@@ -60,12 +60,10 @@ test('End-to-end shopping flow @master @sanity @regression @web @end-to-end', as
     await test.step('5) Open the product details page', async () => {
         await searchResultsPage.openProduct(productName);
         await expect(productPage.productHeading).toHaveText(productName);
-        await expect(productPage.productPrice).toBeVisible();
-        await expect(productPage.productPrice).not.toHaveText(/^\s*$/);
+        await expect(productPage.productPrice).toHaveText(totalPrice);
     });
 
     await test.step('6) Add the product to the cart', async () => {
-        await expect(productPage.quantityInput).toBeVisible();
         await productPage.quantityInput.fill(productQuantity);
         await productPage.addToCart();
         await expect(productPage.addToCartSuccessMessage).toContainText(
@@ -78,17 +76,8 @@ test('End-to-end shopping flow @master @sanity @regression @web @end-to-end', as
         await expect(cartPage.cartHeading).toBeVisible();
         await expect(cartPage.getProductRow(productName)).toBeVisible();
         await expect(cartPage.getProductQuantity(productName)).toHaveValue(productQuantity);
-
-        const unitPrice = (await cartPage.getProductUnitPrice(productName).textContent()).trim();
-        await expect(cartPage.getProductUnitPrice(productName)).toHaveText(unitPrice);
-
-        const numericUnitPrice = Number(unitPrice.replace(/[^0-9.]/g, ''));
-        const expectedTotal = numericUnitPrice * Number(productQuantity);
-        const decimalPlaces = (unitPrice.match(/\.([0-9]+)/)?.[1] || '').length || 2;
-        const formattedTotal = expectedTotal.toFixed(decimalPlaces);
-        const currencySymbol = unitPrice.replace(/[0-9,.\s]/g, '');
-
-        await expect(cartPage.cartTotal).toContainText(`${currencySymbol}${formattedTotal}`);
+        await expect(cartPage.getProductUnitPrice(productName)).toHaveText(totalPrice);
+        await expect(cartPage.cartTotal).toHaveText(totalPrice);
     });
 
     await test.step('8) Confirm the journey completed without page errors', async () => {
